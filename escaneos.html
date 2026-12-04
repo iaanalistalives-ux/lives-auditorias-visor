@@ -627,8 +627,10 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 html.audOsc body{background:#0A1C19}html.audOsc #audTop{background:#112A25;border-color:#28463F}
 html.audOsc #audTabs button{color:#9BB1AA}html.audOsc #audTabs button:hover{color:#E3ECE9}
 html.audOsc #audTabs button.active{color:#34D399;border-bottom-color:#34D399}html.audOsc #audNo{color:#E3ECE9}
-@media(max-width:700px){#audTabs{padding:2px 4px 0}#audTabs button{flex:1 0 auto;padding:10px 9px}/* pedido de Christian (03/12/2026): en celular el botón va flotando */
-#audReg{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;margin:0;padding:0 22px;min-height:54px;border-radius:27px;font-size:16px;box-shadow:0 6px 18px rgba(14,59,54,.35)}}
+@media(max-width:700px){#audTabs{padding:2px 4px 0}#audTabs button{flex:1 0 auto;padding:10px 9px}
+/* 04/12/2026 (Christian): en celular el botón va en la barra de arriba, no flotando. Dentro del portal el marco es más
+   alto que el teléfono y el botón flotante quedaba abajo, fuera de la vista. */
+#audReg{margin:4px 8px 4px 4px;padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap}}
 </style>
 </head>
 <body>
