@@ -919,13 +919,14 @@ function llenarFiltros(){
     const sel=$(id), prev=sel.value;
     sel.innerHTML='<option value="">'+ph+'</option>'+
       unicos(campo).map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
-    if(prev) sel.value=prev;
+    /* 11/12/2026: lo elegido se queda aunque no venga en el rango de fechas (antes se borraba al cambiar fechas). */
+    if(prev){ if(!unicos(campo).includes(prev)) sel.insertAdjacentHTML("beforeend",'<option value="'+esc(prev)+'">'+esc(prev)+'</option>'); sel.value=prev; }
   });
   /* Color: se junta sin importar mayúsculas ni espacios sobrantes (escaneos y fotos, antiguos y nuevos). */
   const sc=$("fColor"), pc=sc.value;
   const cols=[...new Set(AUDS.map(a=>String(a.COLOR||"").trim().replace(/\s+/g," ").toUpperCase()).filter(Boolean))].sort();
   sc.innerHTML='<option value="">Todos los colores</option>'+cols.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
-  if(pc) sc.value=pc;
+  if(pc){ if(!cols.includes(pc)) sc.insertAdjacentHTML("beforeend",'<option value="'+esc(pc)+'">'+esc(pc)+'</option>'); sc.value=pc; }
 }
 
 function filtrar(){
@@ -1157,7 +1158,15 @@ document.addEventListener("keydown",e=>{
   $(id).addEventListener("change",render);
 });
 /* Las fechas se piden a la base: así se puede ver cualquier período, no solo lo reciente. */
-["fDesde","fHasta"].forEach(id=>$(id).addEventListener("change",cargar));
+/* 11/12/2026: al teclear la fecha el navegador avisa con cada dígito del año (0002, 0020…); solo se pide
+   a la base cuando la fecha está completa (año desde 2000) o vacía, y tras una pausa corta. */
+let T_FECHA=null;
+const fechaLista=v=>!v || /^(19|20)\d\d-\d\d-\d\d$/.test(v) && v.slice(0,4)>="2000";
+["fDesde","fHasta"].forEach(id=>$(id).addEventListener("change",()=>{
+  clearTimeout(T_FECHA);
+  if(!fechaLista($("fDesde").value) || !fechaLista($("fHasta").value)) return;
+  T_FECHA=setTimeout(cargar,500);
+}));
 $("btnLimpiar").onclick=()=>{
   const habiaFechas=$("fDesde").value||$("fHasta").value;
   ["fq","fCliente","fTipo","fTaller","fProceso","fColor","fAuditora","fDesde","fHasta"].forEach(id=>{$(id).value="";});
