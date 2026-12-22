@@ -18,6 +18,7 @@ Las reglas generales de trabajo están en el repo privado `lives-instrucciones` 
 - `fotos_listar`: capturas de taller, de las tablas `fotos_registros` y `fotos_archivos`.
 - `fotos_listar_final`: fotos de Auditoría Final, de las tablas `auditorias` y `fotos_auditoria`.
 - `fotos_listar_artes`: fotos de Auditoría de Artes (FO-256), de las tablas `art_auditorias` y `art_fotos`; tipo "AUDITORIA DE ARTES" (el mismo nombre que el tipo de documento de taller, para que salgan juntas en el filtro). En el detalle muestra Servicio, Resultado y un enlace "Ver reporte FO-256" a `lives-auditoria-artes/ver.html`.
+- `fotos_listar_fichas` (22/12/2026, registro `Fi22`): fotos tomadas al medir fichas, de las tablas `fichas_mediciones` y `fichas_fotos`; tipo "MEDIDAS DE FICHA", solo mediciones con foto, sin OP (la medición no la guarda). En el detalle muestra Resultado y Comentario. Almacén `fichas-fotos`. Se llama junto con las otras tres y, si falla, se muestra lo demás con un aviso.
 - Las tres se llaman a la vez. Si falla Auditoría Final o Artes, igual se muestra lo demás, con un aviso.
 - Fotos: enlaces firmados que vencen en 6 h. Taller usa el bucket `fotos-taller`, Auditoría Final el bucket `auditorias-fotos` y Artes el bucket `artes-fotos`; cada foto trae el nombre de su bucket.
 

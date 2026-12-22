@@ -872,10 +872,11 @@ async function cargar(){
   const de=$("fDesde").value, ha=$("fHasta").value;
   /* Taller, Auditoría Final y Auditoría de Artes (28/10/2026) se piden a la vez. Si falla
      Auditoría Final o Artes, se muestra lo demás y se avisa; nunca se cae todo por eso. */
-  const [d, dfin, dart]=await Promise.all([
+  const [d, dfin, dart, dfic]=await Promise.all([
     rpc("fotos_listar",{p_desde:de||null, p_hasta:ha||null}),
     rpc("fotos_listar_final",{p_desde:de||null, p_hasta:ha||null}),
-    rpc("fotos_listar_artes",{p_desde:de||null, p_hasta:ha||null})
+    rpc("fotos_listar_artes",{p_desde:de||null, p_hasta:ha||null}),
+    rpc("fotos_listar_fichas",{p_desde:de||null, p_hasta:ha||null})   /* 22/12/2026: fotos tomadas al medir fichas */
   ]);
   if(mia!==SEQ) return;
   if(!d || !d.ok){
@@ -886,16 +887,17 @@ async function cargar(){
           : "La base de datos respondió con un error: "+e);
     spin(false); return;
   }
-  const finOk = dfin && dfin.ok, artOk = dart && dart.ok;
-  AUDS=(d.auditorias||[]).concat(finOk ? (dfin.auditorias||[]) : [], artOk ? (dart.auditorias||[]) : []);
-  TOTAL=(d.total||(d.auditorias||[]).length) + (finOk ? (dfin.total||0) : 0) + (artOk ? (dart.total||0) : 0);
+  const finOk = dfin && dfin.ok, artOk = dart && dart.ok, ficOk = dfic && dfic.ok;
+  AUDS=(d.auditorias||[]).concat(finOk ? (dfin.auditorias||[]) : [], artOk ? (dart.auditorias||[]) : [], ficOk ? (dfic.auditorias||[]) : []);
+  TOTAL=(d.total||(d.auditorias||[]).length) + (finOk ? (dfin.total||0) : 0) + (artOk ? (dart.total||0) : 0) + (ficOk ? (dfic.total||0) : 0);
   RANGO=(de||ha) ? "rango" : "recientes";
   FOTOS={};
-  (d.fotos||[]).concat(finOk ? (dfin.fotos||[]) : [], artOk ? (dart.fotos||[]) : []).forEach(f=>{
+  (d.fotos||[]).concat(finOk ? (dfin.fotos||[]) : [], artOk ? (dart.fotos||[]) : [], ficOk ? (dfic.fotos||[]) : []).forEach(f=>{
     if(f.BUCKET){ BUCKET_DE[f.RUTA]=f.BUCKET; if(f.RUTA_MINI) BUCKET_DE[f.RUTA_MINI]=f.BUCKET; }
     (FOTOS[f.ID_AUDITORIA]=FOTOS[f.ID_AUDITORIA]||[]).push(f);
   });
-  if(!finOk || !artOk) showErr("No se pudieron cargar las fotos de "+(!finOk&&!artOk?"Auditoría Final ni de Auditoría de Artes":(!finOk?"Auditoría Final":"Auditoría de Artes"))+". Actualiza la pantalla desde el portal para reintentar.");
+  const faltan=[!finOk&&"Auditoría Final",!artOk&&"Auditoría de Artes",!ficOk&&"Medidas de ficha"].filter(Boolean);
+  if(faltan.length) showErr("No se pudieron cargar las fotos de "+faltan.join(" ni de ")+". Actualiza la pantalla desde el portal para reintentar.");
   Object.values(FOTOS).forEach(a=>a.sort((x,y)=>(+x.ORDEN)-(+y.ORDEN)));
   // miniatura de portada de cada tarjeta
   spin(true,"Preparando fotos…");
@@ -1038,7 +1040,8 @@ async function abrir(a){
   $("ovS").textContent=String(a.FECHA).slice(0,10)+(a.HORA?" "+a.HORA:"")+" · Semana "+a.SEMANA+
     (Number(a.REPETICION)>1?" · "+a.REPETICION+".º registro igual":"");
   const esArtes = a.ORIGEN==="AUDITORIA ARTES";
-  const esFinal = a.ORIGEN==="AUDITORIA FINAL" || esArtes;
+  const esFinal = a.ORIGEN==="AUDITORIA FINAL" || esArtes || a.ORIGEN==="MEDIDAS DE FICHA";
+  const esFicha = a.ORIGEN==="MEDIDAS DE FICHA";
   const campos=[["Tipo",a.TIPO],[esArtes?"Servicio":"Taller",a.TALLER||"—"],["Proceso",a.PROCESO_TALLER||"—"],
                 ["Auditora",a.AUDITORA],["Cliente",a.CLIENTE||"—"],
                 ["OP",a.OP||"—"],["Grupo",a.GRUPO],["Estilo",a.ESTILO],
@@ -1048,9 +1051,9 @@ async function abrir(a){
     campos.push(["Repetición",Number(a.REPETICION)>1?a.REPETICION+".º registro igual":"Primero"]);
     campos.push(["Recorte",a.RECORTE||"—"]);
   }
-  if(esArtes && a.RESULTADO) campos.push(["Resultado",a.RESULTADO]);
+  if((esArtes||esFicha) && a.RESULTADO) campos.push(["Resultado",a.RESULTADO]);
   if(a.REGISTRADO_POR) campos.push(["Subido por (usuario)",a.REGISTRADO_POR]);
-  if(a.NOTA) campos.push(["Nota",a.NOTA]);
+  if(a.NOTA) campos.push([esFicha?"Comentario":"Nota",a.NOTA]);
   $("ovMeta").innerHTML=campos.map(c=>
     '<div class="m"><div class="k">'+esc(c[0])+'</div><div class="v">'+esc(c[1])+'</div></div>').join("")+
     /* Auditoría de Artes: su reporte con el formato de la hoja FO-256 (Compartir PDF e Imprimir) */
